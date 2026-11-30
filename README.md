@@ -22,7 +22,7 @@ Every rule is a lint, off until you turn it on, so name each one under
 ```yaml
 plugins:
   is_lint_rules:
-    version: ^0.1.0
+    version: ^0.1.4
     diagnostics:
       no_dynamic: true
       no_cast_from_untyped: true
@@ -36,6 +36,12 @@ plugins:
 The analyzer says nothing about a rule name it does not know, so a misspelled
 `no_dynamc: true` turns nothing on and analysis still says "No issues found".
 Copy the names from here.
+
+Give every package you open in one editor window the same `version:` range.
+The analysis server builds a separate copy of the plugin for each distinct
+plugin entry it sees, for every package in the window, so five ranges across
+fifty packages means hundreds of builds, and diagnostics stall while it works
+through them.
 
 Restart the analysis server after changing the plugin's entry. `dart analyze`
 reports the rules too, as infos, so pass `--fatal-infos` for them to fail it.
@@ -100,7 +106,9 @@ string-keyed map is all there is.
 ### `no_string_literal_compare`
 
 A string compared with a string literal (`kind == 'mention'`), or a switch
-whose cases are string literals. The literals are a closed set spelled as
+whose cases test a string against literals, at the top of a case or inside a
+record or object pattern (`('mention', _)`, `Event(kind: 'mention')`). The
+literals are a closed set spelled as
 strings; give the set a type (an enum, or a sealed class when its cases carry
 data) and parse it once. Not an extension type: any `String` casts to one and
 skips the parse. Not reported inside the members that are the wire (`fromJson`,

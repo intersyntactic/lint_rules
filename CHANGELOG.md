@@ -1,3 +1,12 @@
+## 0.1.5
+
+- `no_string_literal_compare` finds a literal inside a record or object
+  pattern (`('mention', _)`, `Event(kind: 'mention')`) and an `== 'mention'`
+  pattern, judging each by the type of the value it tests. Before, a switch
+  on anything but a string went unchecked.
+- Tests for `no_string_literal_compare`.
+- README: give every package opened together the same plugin range.
+
 ## 0.1.4
 
 - `no_json_object_check` knows `JsonObject` as a class too, not only as an

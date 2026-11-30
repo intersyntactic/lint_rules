@@ -544,8 +544,10 @@ class _NoJsonObjectCheck extends SimpleAstVisitor<void> {
 // ---------------------------------------------------------------- strings
 
 /// A string compared with a string literal: `kind == 'mention'`, or a switch
-/// whose cases are string literals. The literals are a closed set's values
-/// spelled as strings, so the set has no type to switch on exhaustively.
+/// whose cases test a string against literals, at the top of a case or inside
+/// a record or object pattern (`('mention', _)`, `Event(kind: 'mention')`,
+/// `== 'mention'`). The literals are a closed set's values spelled as strings,
+/// so the set has no type to switch on exhaustively.
 ///
 /// The value compared may be a `String`, or untyped (`Object?`, `dynamic`):
 /// `json['type'] == 'error'` is the same set, read from the wire too late.
@@ -623,25 +625,36 @@ String? _setLiteral(Expression e) => switch (e) {
   _ => null,
 };
 
-/// The first non-empty string literal a case pattern matches, through `||`.
+/// The first non-empty string literal that [p] tests a string value against,
+/// at its top or inside a record or object pattern.
 String? _literalCase(DartPattern p) => switch (p) {
-  ConstantPattern(:final expression) => _setLiteral(expression),
-  ParenthesizedPattern(:final pattern) => _literalCase(pattern),
-  LogicalOrPattern(:final leftOperand, :final rightOperand) =>
-    _literalCase(leftOperand) ?? _literalCase(rightOperand),
+  ConstantPattern(:final expression)
+      when _stringOrUntyped(p.matchedValueType) =>
+    _setLiteral(expression),
+  RelationalPattern(:final operator, :final operand)
+      when (operator.type == TokenType.EQ_EQ ||
+              operator.type == TokenType.BANG_EQ) &&
+          _stringOrUntyped(p.matchedValueType) =>
+    _setLiteral(operand),
+  ParenthesizedPattern(:final pattern) ||
+  CastPattern(:final pattern) ||
+  NullAssertPattern(:final pattern) ||
+  NullCheckPattern(:final pattern) => _literalCase(pattern),
+  LogicalOrPattern(:final leftOperand, :final rightOperand) ||
+  LogicalAndPattern(
+    :final leftOperand,
+    :final rightOperand,
+  ) => _literalCase(leftOperand) ?? _literalCase(rightOperand),
+  RecordPattern(:final fields) || ObjectPattern(:final fields) =>
+    fields.map((f) => _literalCase(f.pattern)).nonNulls.firstOrNull,
   // A map or list pattern's literals are keys and elements of the wire
   // shape, which the rule leaves to fromJson; the rest test no string value.
+  ConstantPattern() ||
+  RelationalPattern() ||
   AssignedVariablePattern() ||
-  CastPattern() ||
   DeclaredVariablePattern() ||
   ListPattern() ||
-  LogicalAndPattern() ||
   MapPattern() ||
-  NullAssertPattern() ||
-  NullCheckPattern() ||
-  ObjectPattern() ||
-  RecordPattern() ||
-  RelationalPattern() ||
   WildcardPattern() => null,
 };
 
@@ -674,7 +687,6 @@ class _NoStringCompare extends SimpleAstVisitor<void> {
 
   /// One report per switch, at what it switches on: the cases are one set.
   void _switch(Expression on, Iterable<DartPattern> cases) {
-    if (!_stringOrUntyped(on.staticType)) return;
     for (final p in cases) {
       if (_literalCase(p) case final literal?) return _report(on, literal);
     }
