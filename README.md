@@ -112,7 +112,8 @@ literals are a closed set spelled as
 strings; give the set a type (an enum, or a sealed class when its cases carry
 data) and parse it once. Not an extension type: any `String` casts to one and
 skips the parse. Not reported inside the members that are the wire (`fromJson`,
-`toJson`, `fromWire`, `toWire`, and any `parse…` or `tryParse…`), against `''`,
+`toJson`, `fromWire`, `toWire`, a per-field converter such as `kindFromJson` or
+`statusToWire`, and any `parse…` or `tryParse…`), against `''`,
 or with a reason:
 
 ```dart

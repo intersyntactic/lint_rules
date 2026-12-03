@@ -1,3 +1,9 @@
+## 0.1.6
+
+- `no_string_literal_compare` counts a per-field converter as part of the
+  wire: a function or method whose name ends in `FromJson`, `ToJson`,
+  `FromWire` or `ToWire` (`kindFromJson`, `statusToWire`).
+
 ## 0.1.5
 
 - `no_string_literal_compare` finds a literal inside a record or object
