@@ -73,6 +73,13 @@ String f(String k, int n) => switch ((k, n)) { (== 'a', _) => 'x', _ => 'y' };
 ''';
       await t.assertDiagnostics(code, [t.lint(at(code, '(k, n)'), 6)]);
     });
+
+    test('a name that only contains FromJson', () async {
+      const code = '''
+String kindFromJsonish(String k) => switch (k) { 'a' => 'x', _ => 'y' };
+''';
+      await t.assertDiagnostics(code, [t.lint(at(code, 'k'), 1)]);
+    });
   });
 
   group('leaves alone', () {
@@ -91,6 +98,23 @@ String f(Map<String, Object?> m) => switch (m) { {'type': 'a'} => 'x', _ => 'y' 
     test('a record pattern in a parse function', () async {
       await t.assertNoDiagnostics('''
 String? parseKind(String k, Object? v) => switch ((k, v)) { ('a', _) => 'x', _ => null };
+''');
+    });
+
+    test('a per-field converter ending in FromJson', () async {
+      await t.assertNoDiagnostics('''
+enum Kind { a, b }
+Kind _kindFromJson(String k) => switch (k) { 'a' => Kind.a, _ => Kind.b };
+''');
+    });
+
+    test('a method ending in ToWire', () async {
+      await t.assertNoDiagnostics('''
+class K {
+  const K(this.kind);
+  final String kind;
+  int kindToWire() => switch (kind) { 'a' => 1, _ => 0 };
+}
 ''');
     });
 

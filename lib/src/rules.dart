@@ -553,7 +553,8 @@ class _NoJsonObjectCheck extends SimpleAstVisitor<void> {
 /// `json['type'] == 'error'` is the same set, read from the wire too late.
 ///
 /// Not reported: inside the members that ARE the wire (`fromJson`, `toJson`,
-/// `fromWire`, `toWire`, and any `parse…` or `tryParse…`, closures within them
+/// `fromWire`, `toWire`, any `…FromJson`, `…ToJson`, `…FromWire` or
+/// `…ToWire`, and any `parse…` or `tryParse…`, closures within them
 /// included), against `''` (a test for empty, not a set), or with a
 /// `// wire-ok: <why>` on its line or the line above.
 class NoStringLiteralCompare extends AnalysisRule {
@@ -590,9 +591,13 @@ final _wireOk = RegExp(r'^//\s*wire-ok:\s*\S');
 
 /// Whether a member named [name] turns wire text into types or back. A
 /// leading `_` says who may call it, not what it does: `_parseArgs` is one.
+/// A per-field converter: `kindFromJson`, `statusToWire`.
+final _wireConverterName = RegExp(r'.(From|To)(Json|Wire)$');
+
 bool _isWireMember(String name) {
   final role = name.replaceFirst(RegExp('^_+'), '');
   return const {'fromJson', 'toJson', 'fromWire', 'toWire'}.contains(role) ||
+      _wireConverterName.hasMatch(role) ||
       role.startsWith('parse') ||
       role.startsWith('tryParse');
 }
