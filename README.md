@@ -55,6 +55,11 @@ dynamic probe() => 0;
 
 `dart analyze` must report it as `no_dynamic`. Delete it once it does.
 
+Run `dart analyze` from inside each package, or name the package's folder
+(`dart analyze packages/a`). Run on a folder above a package, it can leave out
+the plugin's findings for that package, every time for a Flutter package, and
+still say "No issues found"; see https://github.com/dart-lang/sdk/issues/65228.
+
 No rule reports in a package's test directories (`test/`, `integration_test/`,
 `test_driver/`): a test builds bad input on purpose, and casting a fixture is
 how it says what it expects.
