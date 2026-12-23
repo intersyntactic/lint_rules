@@ -1,3 +1,9 @@
+## 0.1.12
+
+- The general rules now come from enspyr_lint_rules 0.1.x, which this
+  package depends on and registers. Their names, options and findings are
+  unchanged, so a package's `analysis_options.yaml` stays as it is.
+
 ## 0.1.11
 
 - Depends on analyzer 14.8.0, analysis_server_plugin 0.3.27 and (for tests)
