@@ -1,9 +1,10 @@
 # is_lint_rules
 
-An analyzer plugin for stricter Dart. Each rule closes a gap where a value
-loses its type and the compiler stops checking it: a written `dynamic`, an
-`as` on a value with no type to trust, a `default` that swallows the next case
-of an enum, an `// ignore:` that silences the analyzer.
+intersyntactic's analyzer plugin. It registers every rule of
+[enspyr_lint_rules](https://pub.dev/packages/enspyr_lint_rules), the checks
+for stricter Dart, beside intersyntactic's own, so a package loads one plugin
+entry for both. A package outside intersyntactic loads enspyr_lint_rules
+instead.
 
 ## Using it
 
@@ -74,94 +75,6 @@ how it says what it expects.
 
 ## The rules
 
-### `no_dynamic`
-
-Any `dynamic` written out. JSON arrives as `Object?`; narrow it with a pattern.
-
-### `no_cast_from_untyped`
-
-`as` or `.cast<R>()` on a value with no type to trust: `dynamic`, `Object` or
-`Object?`, a generic of them (`Map<String, Object?>`), or a type parameter
-bounded by one. Use a pattern (`case final String s`), which falls through
-instead of throwing. When a cast really is right, say why on the line or in
-the comment just above it. This holds for every rule's marker, and the marker
-can open a reason that runs on to a second line:
-
-```dart
-// cast-ok: the isolate only ever sends a Request
-final request = message as Request;
-```
-
-### `no_int_or_double_test_on_untyped`
-
-`is int` on a value that could be a double, or `is double` on one that
-could be an int: their `is!` and nullable forms, and a typed pattern on
-either (`case int()`, `case final double d`, at any depth), too. That covers
-`Object?`, `dynamic`, `num`, a type parameter bounded by `num`, and `is
-double` on an `int`. Compiled to the web every number is a JS double, so
-`1.0 is int` and `1 is double` are both true there, and the test takes a
-different branch than on the VM, whether the number was decoded or computed
-(`(4 / 2) is int`). Decide by the value instead: `n == n.truncate()`, a typed
-reader (checked_json's `integer`, `number`, `wholeNumber`, `asInteger`,
-`asNumber`), or `is num`. When the test really is right, say why:
-
-```dart
-// number-test-ok: this is the reader that decides by value
-if (value is int) return value;
-```
-
-Leave this rule off in a package that never compiles to the web. There the
-VM's answer is the only one, and telling `1` from `1.0` by type is correct.
-
-### `no_default_on_closed_type`
-
-`default` or `_` in a switch on an enum or a sealed class, including one
-reached through a type parameter. Naming every case makes the next one added
-fail to compile until the switch handles it.
-
-### `no_ignore_comment`
-
-Any `// ignore:` or `// ignore_for_file:`, including
-`// ignore: is_lint_rules/<rule>`, which would silence these rules. Doc
-comments count: the analyzer obeys `/// ignore:` too.
-
-### `no_json_object_check`
-
-For code that reads JSON through a type named `JsonObject`, an extension type
-or a class: an `as`, `is`, typed pattern, `whereType` or `cast` against
-`JsonObject` or a `Map<String, Object?>`, outside the library that declares
-it. A JsonObject comes only through its constructors, which check. Against an
-extension type, a test repeats that check on the map inside. Against a class,
-a test on a decoded value never passes: `jsonDecode` builds plain maps, so
-`is` is false and `as` throws. A test against the bare map repeats the
-constructors' check either way. Reported only in a library
-that can see a `JsonObject` through its package's imports; elsewhere a
-string-keyed map is all there is. Not reported on a value whose type can
-hold no map, such as a `JsonValue` when `JsonObject` is one case of a sealed
-`JsonValue`: that value came through a checking constructor already, so an
-exhaustive switch over its cases is fine.
-
-### `no_string_literal_compare`
-
-A string compared with a string literal (`kind == 'mention'`), or a switch
-whose cases test a string against literals, at the top of a case or inside a
-record or object pattern (`('mention', _)`, `Event(kind: 'mention')`). The
-literals are a closed set spelled as
-strings; give the set a type (an enum, or a sealed class when its cases carry
-data) and parse it once. Not an extension type: any `String` casts to one and
-skips the parse. Not reported inside the members that are the wire (`fromJson`,
-`toJson`, `fromWire`, `toWire`, a per-field converter such as `kindFromJson` or
-`statusToWire`, and any `parse…` or `tryParse…`), against `''`,
-or with a reason:
-
-```dart
-// wire-ok: the protocol's own handshake token
-if (line == 'HELLO') return;
-```
-
-### `no_visible_for_testing`
-
-`@visibleForTesting` from `package:meta`. The analyzer reports only a call to
-such a member from outside the tests, never the annotation, so a member opened
-for a test alone goes unnoticed. Pass the class what it depends on instead,
-with the real one as the default, so the test drives the path the app runs.
+The rules below come from enspyr_lint_rules; its
+[README](https://github.com/enspyrco/enspyr_lint_rules#the-rules) says what
+each one reports and why. intersyntactic's own rules have none yet.
