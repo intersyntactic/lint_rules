@@ -1,3 +1,13 @@
+## 0.1.13
+
+- intersyntactic's first rules, `no_format_exception_but_refusal` and
+  `no_bound_catch_but_refusal`, keep sent text out of refusals. They apply
+  only in a package that depends on is_refusal_vocabulary, or a library that
+  imports its `Refusal` through another package's export, so a package sees
+  them when it adopts `Refusal`.
+- Depends on enspyr_lint_rules ^0.1.1, for its reason comments
+  (`// refusal-ok: <why>`).
+
 ## 0.1.12
 
 - The general rules now come from enspyr_lint_rules 0.1.x, which this
