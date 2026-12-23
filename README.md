@@ -90,6 +90,17 @@ that depends on is_refusal_vocabulary, or in a library that imports `Refusal`
 through another package's export, and they know `Refusal` by its name and
 its library, so a home-made `Refusal` is not one.
 
+Together they cover the `FormatException` family, not every way sent text
+can travel:
+
+- An `Error` carries it too: `ArgumentError.value(sent)` keeps the value and
+  prints it. Turn on the analyzer's own `avoid_catching_errors` (and
+  `avoid_catches_without_on_clauses`) beside these rules, as errors.
+- An exception from another package can build its message from the input,
+  and no rule can tell that from one that doesn't. A runtime test that plants
+  a marker in each field a sender writes, and finds it in no refusal, covers
+  that half.
+
 #### `no_format_exception_but_refusal`
 
 A `FormatException` built or its constructor torn off, or one of any subtype,
