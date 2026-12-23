@@ -16,10 +16,10 @@ dependencies:
   analyzer: 14.8.0
   # Pins the same analyzer and analysis_server_plugin as above: keep them equal.
   enspyr_lint_rules: ^0.1.1
-  yaml: ^3.1.4
 
 dev_dependencies:
   analyzer_testing: 0.4.6
   lints: ^6.1.0
   test: ^1.26.0
+  yaml: ^3.1.4
 

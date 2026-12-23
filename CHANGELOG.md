@@ -1,10 +1,12 @@
 ## 0.1.13
 
 - intersyntactic's first rules, `no_format_exception_but_refusal` and
-  `no_bound_catch_but_refusal`, keep sent text out of refusals. They apply
-  only in a package that depends on is_refusal_vocabulary, or a library that
-  imports its `Refusal` through another package's export, so a package sees
-  them when it adopts `Refusal`.
+  `no_bound_catch_but_refusal`, keep sent text out of refusals: no
+  `FormatException` built or bound in a catch but is_refusal_vocabulary's
+  `Refusal` or checked_json's `JsonFieldException` from 0.7.0. Like every
+  rule here they're off until a package turns them on, and then they apply
+  whether or not it uses either type. `// refusal-ok: <why>` covers a real
+  need.
 - Depends on enspyr_lint_rules ^0.1.1, for its reason comments
   (`// refusal-ok: <why>`).
 

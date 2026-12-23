@@ -83,12 +83,19 @@ each one reports and why. intersyntactic's own follow.
 
 ### Refusals
 
+Two refusals can't carry text a sender wrote:
 [is_refusal_vocabulary](https://pub.dev/packages/is_refusal_vocabulary)'s
-`Refusal` takes its words only from enums, so it can't carry text a sender
-wrote. These two rules close the ways around it. They apply only in a package
-that depends on is_refusal_vocabulary, or in a library that imports `Refusal`
-through another package's export, and they know `Refusal` by its name and
-its library, so a home-made `Refusal` is not one.
+`Refusal`, whose words come only from enums, and
+[checked_json](https://pub.dev/packages/checked_json)'s `JsonFieldException`
+from 0.7.0, whose wording is a constant `WantedPhrase`. These two rules close
+the ways around them. Each is known by its name and package, so a home-made
+one doesn't count, and a `JsonFieldException` counts only when none of its
+public constructors takes a `String`: before 0.7.0, `JsonFieldException.at`
+took any string.
+
+They apply in every package that turns them on, whether or not it uses
+either type. For code that really must, write `// refusal-ok: <why>` at the
+end of the line or in the comment just above it.
 
 Together they cover the `FormatException` family, not every way sent text
 can travel:
@@ -104,18 +111,19 @@ can travel:
 #### `no_format_exception_but_refusal`
 
 A `FormatException` built or its constructor torn off, or one of any subtype,
-such as checked_json's `JsonFieldException`, other than a `Refusal`. Its
-message is any string, so it can hold sent text.
+other than a `Refusal` or a `JsonFieldException` from checked_json 0.7.0 on.
+Its message is any string, so it can hold sent text. Throw a `Refusal`, or let
+checked_json's readers refuse.
 
 #### `no_bound_catch_but_refusal`
 
 A catch that binds the exception to a variable when what it catches could
-be a `FormatException` other than a `Refusal`: a catch-all, `Object`,
+be a `FormatException` other than a `Refusal` or a `JsonFieldException`
+from checked_json 0.7.0 on: a catch-all, `Object`,
 `Exception`, or a subtype of `FormatException`. Once bound, the message can
 be passed on. An exception that can't be a `FormatException`, such as a
 `FileSystemException`, holds no refusal and isn't reported. A catch that binds
 nothing (`on FormatException { … }`, or `catch (_)`) passes nothing on and
 is allowed. Where the message really must be read, such as a CLI printing a
-config error to the person who wrote the config, write
-`// refusal-ok: <why>` at the end of the catch's line or in the comment just
-above it.
+config error to the person who wrote the config, give the catch a
+`// refusal-ok: <why>`.

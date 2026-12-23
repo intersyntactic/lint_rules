@@ -1,5 +1,6 @@
-/// The refusal rules know `Refusal` by its name and its library, and apply
-/// only in a package that depends on is_refusal_vocabulary.
+/// The refusal rules know `Refusal` and checked_json's JsonFieldException by
+/// name and package, and trust a JsonFieldException only in the shape whose
+/// public constructors take no `String` (checked_json 0.7.0 on).
 library;
 
 import 'package:analyzer/analysis_rule/analysis_rule.dart';
@@ -33,16 +34,41 @@ Refusal replacingForeignRefusal(RefusablePart part, void Function() read) {
 }
 ''';
 
+/// checked_json from 0.7.0: the wording is a constant WantedPhrase.
 const _checkedJson = '''
-final class JsonFieldException extends FormatException {}
+final class FieldPath {
+  const FieldPath._();
+  static const root = FieldPath._();
+}
+
+final class WantedPhrase {
+  const WantedPhrase(this.text);
+  final String text;
+}
+
+final class JsonFieldException extends FormatException {
+  JsonFieldException.at(FieldPath where, WantedPhrase wanted);
+}
 ''';
 
-/// A rule test whose package depends on is_refusal_vocabulary when
-/// [dependsOnVocabulary] says so.
+/// checked_json before 0.7.0: `JsonFieldException.at` took any string.
+const _oldCheckedJson = '''
+final class FieldPath {
+  const FieldPath._();
+  static const root = FieldPath._();
+}
+
+final class JsonFieldException extends FormatException {
+  JsonFieldException.at(FieldPath where, String wanted);
+}
+''';
+
+/// A rule test whose package can import is_refusal_vocabulary and a
+/// checked_json declared by [checkedJson].
 class _Check extends AnalysisRuleTest {
-  _Check(this.make, {this.dependsOnVocabulary = true});
+  _Check(this.make, this.checkedJson);
   final AbstractAnalysisRule Function() make;
-  final bool dependsOnVocabulary;
+  final String checkedJson;
 
   @override
   void setUp() {
@@ -50,30 +76,23 @@ class _Check extends AnalysisRuleTest {
     newPackage(
       'is_refusal_vocabulary',
     ).addFile('lib/is_refusal_vocabulary.dart', _vocabulary);
-    newPackage('checked_json').addFile('lib/checked_json.dart', _checkedJson);
-    newPackage('is_station_entries').addFile(
-      'lib/is_station_entries.dart',
-      "export 'package:is_refusal_vocabulary/is_refusal_vocabulary.dart';\n",
-    );
+    newPackage('checked_json').addFile('lib/checked_json.dart', checkedJson);
     super.setUp();
-    newPubspecYamlFile(testPackageRootPath, '''
-name: test
-dependencies:
-${dependsOnVocabulary ? '  is_refusal_vocabulary: any\n' : ''}  checked_json: any
-''');
   }
 }
 
 /// The imports [code] uses.
 String _imports(String code) => [
-  if (code.contains('JsonFieldException'))
+  if (code.contains('JsonFieldException') &&
+      !code.contains('class JsonFieldException') &&
+      !code.contains('package:checked_json'))
     "import 'package:checked_json/checked_json.dart';\n",
   if (code.contains('RefusablePart'))
     "import 'package:is_refusal_vocabulary/is_refusal_vocabulary.dart';\n",
 ].join();
 
-/// [code] after the imports it uses, with each `/*!*/x` marking an expected finding
-/// at `x`, which runs to the next `/*.*/`.
+/// [code] after the imports it uses, with each `/*!*/x` marking an expected
+/// finding at `x`, which runs to the next `/*.*/`.
 (String, List<(int, int)>) _marked(String code) {
   final source = StringBuffer(_imports(code));
   final found = <(int, int)>[];
@@ -99,9 +118,9 @@ void main() {
   Future<void> check(
     AbstractAnalysisRule Function() make,
     String code, {
-    bool dependsOnVocabulary = true,
+    String checkedJson = _checkedJson,
   }) async {
-    t = _Check(make, dependsOnVocabulary: dependsOnVocabulary)..setUp();
+    t = _Check(make, checkedJson)..setUp();
     final (source, found) = _marked(code);
     await t.assertDiagnostics(source, [
       for (final (offset, length) in found) t.lint(offset, length),
@@ -111,7 +130,7 @@ void main() {
   group('no_format_exception_but_refusal', () {
     NoFormatExceptionButRefusal make() => NoFormatExceptionButRefusal();
 
-    test('reports each FormatException built but a Refusal', () async {
+    test('reports each FormatException built but a safe refusal', () async {
       await check(make, '''
 class Leaky extends FormatException {}
 
@@ -119,34 +138,44 @@ final class Refusal extends FormatException {}
 
 a() => /*!*/FormatException()/*.*/;
 b() => /*!*/new FormatException()/*.*/;
-c() => /*!*/JsonFieldException()/*.*/;
 d() => /*!*/Leaky()/*.*/;
 e() => /*!*/Refusal()/*.*/;
 f() => /*!*/FormatException.new/*.*/;
 ''');
     });
 
-    test('allows a Refusal and other exceptions', () async {
-      await check(make, '''
+    test(
+      'allows a Refusal, a JsonFieldException and other exceptions',
+      () async {
+        await check(make, '''
 a() => Refusal.of(RefusablePart.name);
 b() => ArgumentError();
+c() => JsonFieldException.at(FieldPath.root, const WantedPhrase('a name'));
 ''');
-    });
+      },
+    );
 
-    test('says nothing in a package without is_refusal_vocabulary', () async {
+    test('reports a JsonFieldException that takes any string', () async {
       await check(
         make,
-        dependsOnVocabulary: false,
-        "a() => FormatException();\n",
+        checkedJson: _oldCheckedJson,
+        "a() => /*!*/JsonFieldException.at(FieldPath.root, 'a name')/*.*/;\n",
       );
     });
 
-    test('reports where Refusal comes through another package', () async {
-      await check(make, dependsOnVocabulary: false, '''
-import 'package:is_station_entries/is_station_entries.dart';
+    test('reports a home-made JsonFieldException', () async {
+      await check(make, '''
+final class JsonFieldException extends FormatException {}
 
-void a(Refusal r) => print(r);
-b() => /*!*/FormatException()/*.*/;
+a() => /*!*/JsonFieldException()/*.*/;
+''');
+    });
+
+    test('allows a FormatException with a reason', () async {
+      await check(make, '''
+// refusal-ok: the usage line names only the flag, which the operator typed.
+a() => FormatException();
+b() => /*!*/FormatException()/*.*/; // refusal-ok:
 ''');
     });
   });
@@ -154,7 +183,7 @@ b() => /*!*/FormatException()/*.*/;
   group('no_bound_catch_but_refusal', () {
     NoBoundCatchButRefusal make() => NoBoundCatchButRefusal();
 
-    test('reports each catch binding something but a Refusal', () async {
+    test('reports each catch binding something but a safe refusal', () async {
       await check(make, '''
 final class Refusal extends FormatException {}
 
@@ -163,13 +192,23 @@ void read() {}
 a() { try { read(); } on FormatException catch (/*!*/e/*.*/) { print(e); } }
 b() { try { read(); } catch (/*!*/e/*.*/) { print(e); } }
 c() { try { read(); } on Object catch (/*!*/e/*.*/, s) { print('\$e \$s'); } }
-d() { try { read(); } on JsonFieldException catch (/*!*/e/*.*/) { print(e); } }
 e() { try { read(); } on Refusal catch (/*!*/e/*.*/) { print(e); } }
 f() { try { read(); } on Exception catch (/*!*/e/*.*/) { print(e); } }
 ''');
     });
 
-    test('allows a bound Refusal, any unbound catch, and one that cannot be a FormatException', () async {
+    test('reports a bound JsonFieldException that takes any string', () async {
+      await check(make, checkedJson: _oldCheckedJson, '''
+import 'package:checked_json/checked_json.dart';
+
+void read() {}
+
+a() { try { read(); } on JsonFieldException catch (/*!*/e/*.*/) { print(e); } }
+''');
+    });
+
+    test('allows a bound safe refusal, any unbound catch, and one that '
+        'cannot be a FormatException', () async {
       await check(make, '''
 void read() {}
 
@@ -181,6 +220,7 @@ d() { try { read(); } on Refusal { rethrow; } on FormatException {
 } }
 e() { try { read(); } catch (_) {} }
 f() { try { read(); } on Gone catch (e) { print(e); } }
+g() { try { read(); } on JsonFieldException catch (e) { print(e); } }
 
 final class Gone implements Exception {}
 ''');
@@ -225,14 +265,6 @@ d() {
   }
 }
 ''');
-    });
-
-    test('says nothing in a package without is_refusal_vocabulary', () async {
-      await check(
-        make,
-        dependsOnVocabulary: false,
-        'a() { try {} catch (e) { print(e); } }\n',
-      );
     });
   });
 }
