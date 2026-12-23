@@ -33,6 +33,8 @@ plugins:
       no_json_object_check: true
       no_string_literal_compare: true
       no_visible_for_testing: true
+      no_format_exception_but_refusal: true
+      no_bound_catch_but_refusal: true
 ```
 
 The analyzer says nothing about a rule name it does not know, so a misspelled
@@ -75,6 +77,34 @@ how it says what it expects.
 
 ## The rules
 
-The rules below come from enspyr_lint_rules; its
+The general rules come from enspyr_lint_rules; its
 [README](https://github.com/enspyrco/enspyr_lint_rules#the-rules) says what
-each one reports and why. intersyntactic's own rules have none yet.
+each one reports and why. intersyntactic's own follow.
+
+### Refusals
+
+[is_refusal_vocabulary](https://pub.dev/packages/is_refusal_vocabulary)'s
+`Refusal` takes its words only from enums, so it can't carry text a sender
+wrote. These two rules close the ways around it. They apply only in a package
+that depends on is_refusal_vocabulary, or in a library that imports `Refusal`
+through another package's export, and they know `Refusal` by its name and
+its library, so a home-made `Refusal` is not one.
+
+#### `no_format_exception_but_refusal`
+
+A `FormatException` built or its constructor torn off, or one of any subtype,
+such as checked_json's `JsonFieldException`, other than a `Refusal`. Its
+message is any string, so it can hold sent text.
+
+#### `no_bound_catch_but_refusal`
+
+A catch that binds the exception to a variable when what it catches could
+be a `FormatException` other than a `Refusal`: a catch-all, `Object`,
+`Exception`, or a subtype of `FormatException`. Once bound, the message can
+be passed on. An exception that can't be a `FormatException`, such as a
+`FileSystemException`, holds no refusal and isn't reported. A catch that binds
+nothing (`on FormatException { … }`, or `catch (_)`) passes nothing on and
+is allowed. Where the message really must be read, such as a CLI printing a
+config error to the person who wrote the config, write
+`// refusal-ok: <why>` at the end of the catch's line or in the comment just
+above it.
