@@ -17,9 +17,13 @@ abstract interface class RefusableSentence implements Enum {
 
 // The analyzer's test SDK declares `class FormatException implements
 // Exception {}`, with no message.
-final class Refusal extends FormatException {
+sealed class Refusal extends FormatException {
   Refusal._();
-  factory Refusal.of(RefusablePart part) => Refusal._();
+  factory Refusal.of(RefusablePart part) = RefusalOfPart;
+}
+
+final class RefusalOfPart extends Refusal {
+  RefusalOfPart(RefusablePart part) : super._();
 }
 
 Refusal replacingForeignRefusal(RefusablePart part, void Function() read) {
@@ -150,6 +154,7 @@ f() => /*!*/FormatException.new/*.*/;
         await check(make, '''
 a() => Refusal.of(RefusablePart.name);
 b() => ArgumentError();
+d() => RefusalOfPart(RefusablePart.name);
 c() => JsonFieldException.at(FieldPath.root, const WantedPhrase('a name'));
 ''');
       },
@@ -221,6 +226,7 @@ d() { try { read(); } on Refusal { rethrow; } on FormatException {
 e() { try { read(); } catch (_) {} }
 f() { try { read(); } on Gone catch (e) { print(e); } }
 g() { try { read(); } on JsonFieldException catch (e) { print(e); } }
+h() { try { read(); } on RefusalOfPart catch (e) { print(e); } }
 
 final class Gone implements Exception {}
 ''');

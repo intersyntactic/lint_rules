@@ -22,11 +22,14 @@ final _refusalLibrary = Uri.parse(
   'package:is_refusal_vocabulary/is_refusal_vocabulary.dart',
 );
 
-/// Whether [t] is is_refusal_vocabulary's `Refusal`, known by its name and
-/// its library, so a home-made `Refusal` is not one.
+/// Whether [t] is is_refusal_vocabulary's `Refusal` or one of its cases,
+/// known by its name and library, so a home-made `Refusal` is not one.
+/// `Refusal` is sealed, so every case lives in its library.
 bool _isRefusal(DartType? t) => switch (t) {
-  InterfaceType(:final element) =>
-    element.name == 'Refusal' && element.library.uri == _refusalLibrary,
+  InterfaceType(:final allSupertypes) => [t, ...allSupertypes].any(
+    (s) =>
+        s.element.name == 'Refusal' && s.element.library.uri == _refusalLibrary,
+  ),
   _ => false,
 };
 
