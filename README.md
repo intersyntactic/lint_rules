@@ -94,7 +94,8 @@ public constructors takes a `String`: before 0.7.0, `JsonFieldException.at`
 took any string.
 
 They apply in every package that turns them on, whether or not it uses
-either type. For code that really must, write `// refusal-ok: <why>` at the
+either type. They arrived in 0.1.13, and `^0.1.11` already gets them: turn
+them on under `diagnostics:` and leave `version:` as it is. For code that really must, write `// refusal-ok: <why>` at the
 end of the line or in the comment just above it.
 
 Together they cover the `FormatException` family, not every way sent text
