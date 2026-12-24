@@ -23,7 +23,7 @@ Every rule is a lint, off until you turn it on, so name each one under
 ```yaml
 plugins:
   is_lint_rules:
-    version: ^0.1.11
+    version: ^0.1.13
     diagnostics:
       no_dynamic: true
       no_cast_from_untyped: true
@@ -47,7 +47,10 @@ plugin entry it sees, for every package in the window, so five ranges across
 fifty packages means hundreds of builds, and diagnostics stall while it works
 through them.
 
-So every package uses `^0.1.11`, exactly as written. Each time the server
+So every package uses `^0.1.13`, exactly as written. Its floor is the first
+version that has every rule in the block above: an older plugin, resolved
+offline or from a cache, doesn't know the newer names and reports nothing for
+them. Each time the server
 starts the plugin it runs `dart pub upgrade`, so a later 0.1.x arrives without
 a change here; a different string only adds builds.
 A running server keeps the plugin it started with, so after a release restart
@@ -62,9 +65,12 @@ this to any file under `lib/`:
 
 ```dart
 dynamic probe() => 0;
+Never refusalProbe(String sent) => throw FormatException(sent);
 ```
 
-`dart analyze` must report it as `no_dynamic`. Delete it once it does.
+`dart analyze` must report the first line as `no_dynamic` and the second as
+`no_format_exception_but_refusal`; a plugin older than 0.1.13 reports only the
+first. Delete both once they do.
 
 Run `dart analyze` from inside each package, or name the package's folder
 (`dart analyze packages/a`). Run on a folder above a package, it can leave out
@@ -94,8 +100,7 @@ public constructors takes a `String`: before 0.7.0, `JsonFieldException.at`
 took any string.
 
 They apply in every package that turns them on, whether or not it uses
-either type. They arrived in 0.1.13, and `^0.1.11` already gets them: turn
-them on under `diagnostics:` and leave `version:` as it is. For code that really must, write `// refusal-ok: <why>` at the
+either type. They arrived in 0.1.13, which is why `version:` starts there. For code that really must, write `// refusal-ok: <why>` at the
 end of the line or in the comment just above it.
 
 Together they cover the `FormatException` family, not every way sent text
