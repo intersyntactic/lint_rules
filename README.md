@@ -23,7 +23,7 @@ Every rule is a lint, off until you turn it on, so name each one under
 ```yaml
 plugins:
   is_lint_rules:
-    version: ^0.1.13
+    version: ^0.1.14
     diagnostics:
       no_dynamic: true
       no_cast_from_untyped: true
@@ -33,6 +33,7 @@ plugins:
       no_json_object_check: true
       no_string_literal_compare: true
       no_visible_for_testing: true
+      no_export_of_another_package: true
       no_format_exception_but_refusal: true
       no_bound_catch_but_refusal: true
 ```
@@ -47,7 +48,7 @@ plugin entry it sees, for every package in the window, so five ranges across
 fifty packages means hundreds of builds, and diagnostics stall while it works
 through them.
 
-So every package uses `^0.1.13`, exactly as written. Its floor is the first
+So every package uses `^0.1.14`, exactly as written. Its floor is the first
 version that has every rule in the block above: an older plugin, resolved
 offline or from a cache, doesn't know the newer names and reports nothing for
 them. Each time the server
@@ -64,13 +65,17 @@ reports the rules too, as infos, so pass `--fatal-infos` for them to fail it.
 this to any file under `lib/`:
 
 ```dart
+export 'package:not_a_dependency/probe.dart';
+
 dynamic probe() => 0;
 Never refusalProbe(String sent) => throw FormatException(sent);
 ```
 
-`dart analyze` must report the first line as `no_dynamic` and the second as
-`no_format_exception_but_refusal`; a plugin older than 0.1.13 reports only the
-first. Delete both once they do.
+`dart analyze` must report the export as `no_export_of_another_package`
+(beside the analyzer's own `uri_does_not_exist`), `probe` as `no_dynamic` and
+`refusalProbe` as `no_format_exception_but_refusal`. A plugin that reports only
+some of them is older than the range: it resolved offline or from a cache.
+Delete the probe once all three are reported.
 
 Run `dart analyze` from inside each package, or name the package's folder
 (`dart analyze packages/a`). Run on a folder above a package, it can leave out
@@ -100,7 +105,7 @@ public constructors takes a `String`: before 0.7.0, `JsonFieldException.at`
 took any string.
 
 They apply in every package that turns them on, whether or not it uses
-either type. They arrived in 0.1.13, which is why `version:` starts there. For code that really must, write `// refusal-ok: <why>` at the
+either type. They arrived in 0.1.13. For code that really must, write `// refusal-ok: <why>` at the
 end of the line or in the comment just above it.
 
 Together they cover the `FormatException` family, not every way sent text

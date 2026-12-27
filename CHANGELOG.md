@@ -1,3 +1,10 @@
+## 0.1.14
+
+- Depends on enspyr_lint_rules ^0.1.2, so `no_export_of_another_package` is
+  always there: no `export` of another package's `package:` URI. The
+  README's `version:` range moves to `^0.1.14`, the first version that has
+  every rule its options block names.
+
 ## 0.1.13
 
 - intersyntactic's first rules, `no_format_exception_but_refusal` and
