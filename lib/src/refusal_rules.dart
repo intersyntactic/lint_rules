@@ -13,6 +13,7 @@ import 'package:analyzer/analysis_rule/rule_context.dart';
 import 'package:analyzer/analysis_rule/rule_visitor_registry.dart';
 import 'package:analyzer/dart/ast/ast.dart';
 import 'package:analyzer/dart/ast/visitor.dart';
+import 'package:analyzer/dart/element/element.dart';
 import 'package:analyzer/dart/element/type.dart';
 import 'package:analyzer/error/error.dart';
 import 'package:enspyr_lint_rules/enspyr_lint_rules.dart';
@@ -111,6 +112,8 @@ class NoFormatExceptionButRefusal extends AnalysisRule {
     final visitor = _NoFormatException(this);
     r.addInstanceCreationExpression(this, visitor);
     r.addConstructorReference(this, visitor);
+    r.addDotShorthandConstructorInvocation(this, visitor);
+    r.addDotShorthandPropertyAccess(this, visitor);
   }
 }
 
@@ -137,6 +140,20 @@ class _NoFormatException extends SimpleAstVisitor<void> {
       _ => null,
     },
   );
+
+  // `.named(x)`, when `named` is a constructor.
+  @override
+  void visitDotShorthandConstructorInvocation(
+    DotShorthandConstructorInvocation node,
+  ) => _check(node, node.staticType);
+
+  // `.named` torn off, as in `.named.call(x)`, or a static getter.
+  @override
+  void visitDotShorthandPropertyAccess(DotShorthandPropertyAccess node) {
+    if (node.propertyName.element case ConstructorElement(:final returnType)) {
+      _check(node, returnType);
+    }
+  }
 }
 
 // ------------------------------------------------------------ catching

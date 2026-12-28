@@ -134,6 +134,39 @@ void main() {
   group('no_format_exception_but_refusal', () {
     NoFormatExceptionButRefusal make() => NoFormatExceptionButRefusal();
 
+    test('reports one built or torn off by dot shorthand', () async {
+      await check(make, '''
+class Leaky implements FormatException {
+  const Leaky();
+  const Leaky.named(String sent);
+  static Leaky made() => throw 0;
+}
+
+Leaky unnamed() => /*!*/.new()/*.*/;
+Leaky named(String sent) => /*!*/.named(sent)/*.*/;
+Leaky constant() => /*!*/const .named('a')/*.*/;
+Leaky tornOff(String sent) => /*!*/.named/*.*/.call(sent);
+// refusal-ok: a reason
+Leaky excused() => .new();
+Leaky method() => .made();
+''');
+    });
+
+    test('allows a safe refusal built by dot shorthand', () async {
+      await check(make, '''
+Refusal refusal(RefusablePart part) => .of(part);
+JsonFieldException field(FieldPath where, WantedPhrase wanted) =>
+    .at(where, wanted);
+''');
+    });
+
+    test('reports an old JsonFieldException built by dot shorthand', () async {
+      await check(make, '''
+JsonFieldException field(FieldPath where, String sent) =>
+    /*!*/.at(where, sent)/*.*/;
+''', checkedJson: _oldCheckedJson);
+    });
+
     test('reports each FormatException built but a safe refusal', () async {
       await check(make, '''
 class Leaky extends FormatException {}

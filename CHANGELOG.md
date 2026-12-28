@@ -4,6 +4,8 @@
   always there: no `export` of another package's `package:` URI. The
   README's `version:` range moves to `^0.1.14`, the first version that has
   every rule its options block names.
+- `no_format_exception_but_refusal` reports a constructor called or torn off
+  by dot shorthand too: `.new(sent)`, `.new.call(sent)`.
 
 ## 0.1.13
 
